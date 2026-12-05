@@ -30,6 +30,7 @@ public class MinerBotScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>();
     private final List<Sl> sliders = new ArrayList<>();
     private final List<int[]> rows = new ArrayList<>();
+    private final List<Hit> rightHits = new ArrayList<>();
     private int tab, bindingModule = -1, dragSlider = -1, ox, oy;
     private float s = 1f;
     private double mx, my;
@@ -119,6 +120,7 @@ public class MinerBotScreen extends Screen {
         hits.clear();
         sliders.clear();
         rows.clear();
+        rightHits.clear();
 
         ctx.getMatrices().push();
         ctx.getMatrices().scale(s, s, 1f);
@@ -165,16 +167,25 @@ public class MinerBotScreen extends Screen {
         txt(ctx, "Kopanie", cx, oy + 10, 0xFFFFFFFF);
         txt(ctx, "Rudy i wysyłanie czeków", cx, oy + 21, GRAY);
         txt(ctx, "Rudy do kopania", cx, oy + 40, GRAY);
-        txtR(ctx, "kliknij, aby wybrać", right, oy + 40, 0xFF55555E);
+        txtR(ctx, "LPM wybór, PPM priorytet %", right, oy + 40, 0xFF55555E);
 
         Ores[] ores = Ores.values();
         for (int i = 0; i < ores.length; i++) {
             int x = cx + (i % 4) * 61;
             int y = oy + 52 + (i / 4) * 24;
             final String key = ores[i].name();
-            box(ctx, x, y, 57, 20, ores[i].label, c.ores.contains(key), () -> {
+            boolean on = c.ores.contains(key);
+            box(ctx, x, y, 57, 20, "", on, () -> {
                 if (!c.ores.remove(key)) c.ores.add(key);
             });
+            String nm = ores[i].label;
+            txt(ctx, nm, x + (57 - textRenderer.getWidth(nm)) / 2, y + 2, on ? 0xFFFFFFFF : 0xFFB8B8C2);
+            String pc = c.prio(key) + "%";
+            txt(ctx, pc, x + (57 - textRenderer.getWidth(pc)) / 2, y + 11, on ? acc() : GRAY);
+            rightHits.add(new Hit(x, y, 57, 20, () -> {
+                int v = c.prio(key) + 10;
+                c.priority.put(key, v > 100 ? 10 : v);
+            }));
         }
 
         int y1 = oy + 106;
@@ -223,8 +234,11 @@ public class MinerBotScreen extends Screen {
             hits.add(new Hit(cx, y, 240, 22, () -> c.setMod(idx, !c.mod(idx))));
             rows.add(new int[]{cx, y, 240, 22, i});
         }
-        box(ctx, cx, oy + 164, 240, 20, "Wrzuć śmieci do kosza teraz", false,
+        box(ctx, cx, oy + 164, 118, 20, "Kosz teraz", false,
                 () -> MinerBotMod.bot.queueKosz());
+        String[] trNames = {"OFF", "tylko cel", "pełny"};
+        box(ctx, cx + 122, oy + 164, 118, 20, "Tracer: " + trNames[c.tracerMode], c.tracerMode > 0,
+                () -> c.tracerMode = (c.tracerMode + 1) % 3);
         txt(ctx, "Bind: przytrzymaj scroll na module i wciśnij klawisz", cx, oy + 190, GRAY);
         txt(ctx, "(Backspace usuwa bind). Działa po kliknięciu Start.", cx, oy + 201, GRAY);
     }
@@ -343,6 +357,14 @@ public class MinerBotScreen extends Screen {
             if (in) {
                 tf.mouseClicked(x, y, button);
                 return true;
+            }
+        }
+        if (button == 1) {
+            for (Hit h : rightHits) {
+                if (x >= h.x() && x < h.x() + h.w() && y >= h.y() && y < h.y() + h.h()) {
+                    h.act().run();
+                    return true;
+                }
             }
         }
         if (button == 2) {

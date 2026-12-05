@@ -26,8 +26,10 @@ public class MinerBotMod implements ClientModInitializer {
                 if (mc.player != null) mc.setScreen(new MinerBotScreen());
             }
             bot.tick(mc);
+            Tracer.tick(mc);
         });
         HudRenderCallback.EVENT.register(Hud::render);
+        HudRenderCallback.EVENT.register(Tracer::render);
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> cfg.save());
     }
 }
